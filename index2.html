@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100%;
+      height: 100%;
+    }
+
+    html {
+      height: 100%;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+      min-height: 100%;
+    }
+
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 2rem;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      margin: 0 0 0.5rem 0;
+      font-weight: 700;
+    }
+
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+      margin: 0;
+    }
+
+    .controls {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .controls h2 {
+      margin: 0 0 1rem 0;
+      font-size: 1.3rem;
+      color: #333;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      padding: 0.75rem;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      background: #5568d3;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-primary:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-small {
+      padding: 0.5rem 1rem;
+      font-size: 0.85rem;
+    }
+
+    .btn-success {
+      background: #10b981;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #059669;
+    }
+
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+
+    .btn-secondary {
+      background: #6b7280;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: #4b5563;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-tab {
+      padding: 0.75rem 1.5rem;
+      background: white;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+      color: #555;
+    }
+
+    .filter-tab:hover {
+      background: #f9fafb;
+    }
+
+    .filter-tab.active {
+      background: white;
+      border-color: #667eea;
+      color: #667eea;
+    }
+
+    .tasks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .task-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s, box-shadow 0.2s;
+      border-left: 4px solid #667eea;
+    }
+
+    .task-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .task-card.priority-high {
+      border-left-color: #ef4444;
+    }
+
+    .task-card.priority-medium {
+      border-left-color: #f59e0b;
+    }
+
+    .task-card.priority-low {
+      border-left-color: #10b981;
+    }
+
+    .task-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      margin-bottom: 0.75rem;
+    }
+
+    .task-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #1f2937;
+      margin: 0;
+      flex: 1;
+    }
+
+    .task-status {
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      margin-left: 0.5rem;
+    }
+
+    .task-status.todo {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .task-status.in-progress {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .task-status.completed {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .task-description {
+      color: #6b7280;
+      margin: 0 0 1rem 0;
+      line-height: 1.5;
+    }
+
+    .task-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      color: #6b7280;
+    }
+
+    .task-priority {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .priority-badge {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .priority-badge.high {
+      background: #ef4444;
+    }
+
+    .priority-badge.medium {
+      background: #f59e0b;
+    }
+
+    .priority-badge.low {
+      background: #10b981;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .empty-state-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+
+    .empty-state h3 {
+      font-size: 1.5rem;
+      color: #1f2937;
+      margin: 0 0 0.5rem 0;
+    }
+
+    .empty-state p {
+      color: #6b7280;
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: white;
+      font-size: 1.1rem;
+    }
+
+    .limit-warning {
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      color: #92400e;
+      font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 1rem;
+      }
+
+      .header h1 {
+        font-size: 2rem;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .tasks-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .filter-tabs {
+        flex-direction: column;
+      }
+
+      .filter-tab {
+        width: 100%;
+        text-align: center;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="container">
+   <div class="header">
+    <h1 id="app-title">Task Manager</h1>
+    <p>Organize your work and stay productive</p>
+   </div>
+   <div class="controls">
+    <h2>Create New Task</h2>
+    <div id="limit-warning" class="limit-warning" style="display: none;">
+     ⚠️ Maximum limit of 999 tasks reached. Please delete some tasks first.
+    </div>
+    <form id="task-form">
+     <div class="form-group"><label for="task-title">Task Title *</label> <input type="text" id="task-title" placeholder="Enter task title" required>
+     </div>
+     <div class="form-group"><label for="task-description">Description</label> <textarea id="task-description" placeholder="Enter task description"></textarea>
+     </div>
+     <div class="form-row">
+      <div class="form-group"><label for="task-status">Status</label> <select id="task-status"> <option value="todo">To Do</option> <option value="in-progress">In Progress</option> <option value="completed">Completed</option> </select>
+      </div>
+      <div class="form-group"><label for="task-priority">Priority</label> <select id="task-priority"> <option value="low">Low</option> <option value="medium">Medium</option> <option value="high">High</option> </select>
+      </div>
+     </div>
+     <div class="form-group"><label for="task-due-date">Due Date</label> <input type="date" id="task-due-date">
+     </div><button type="submit" class="btn btn-primary" id="submit-btn"> <span id="submit-text">Add Task</span> </button>
+    </form>
+   </div>
+   <div class="filter-tabs"><button class="filter-tab active" data-filter="all">All Tasks</button> <button class="filter-tab" data-filter="todo">To Do</button> <button class="filter-tab" data-filter="in-progress">In Progress</button> <button class="filter-tab" data-filter="completed">Completed</button>
+   </div>
+   <div id="tasks-container">
+    <div class="loading">
+     Loading tasks...
+    </div>
+   </div>
+  </div>
+  <script>
+    let allTasks = [];
+    let currentFilter = 'all';
+    let currentRecordCount = 0;
+
+    const defaultConfig = {
+      app_title: "Task Manager",
+      empty_state_message: "No tasks yet. Create one to get started!",
+      background_color: "#667eea",
+      card_background: "#ffffff",
+      text_color: "#1f2937",
+      primary_action: "#667eea",
+      accent_color: "#764ba2",
+      font_family: "inherit",
+      font_size: 16
+    };
+
+    const dataHandler = {
+      onDataChanged(data) {
+        allTasks = data;
+        currentRecordCount = data.length;
+        updateLimitWarning();
+        renderTasks();
+      }
+    };
+
+    async function onConfigChange(config) {
+      const appTitle = config.app_title || defaultConfig.app_title;
+      const backgroundColor = config.background_color || defaultConfig.background_color;
+      const cardBackground = config.card_background || defaultConfig.card_background;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryAction = config.primary_action || defaultConfig.primary_action;
+      const accentColor = config.accent_color || defaultConfig.accent_color;
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      const fontSize = config.font_size || defaultConfig.font_size;
+
+      document.getElementById('app-title').textContent = appTitle;
+      document.body.style.background = `linear-gradient(135deg, ${backgroundColor} 0%, ${accentColor} 100%)`;
+      document.body.style.fontFamily = `${fontFamily}, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif`;
+      document.body.style.fontSize = `${fontSize}px`;
+
+      const cards = document.querySelectorAll('.controls, .task-card, .empty-state, .filter-tab');
+      cards.forEach(card => {
+        card.style.background = cardBackground;
+      });
+
+      const buttons = document.querySelectorAll('.btn-primary, .filter-tab.active');
+      buttons.forEach(btn => {
+        if (btn.classList.contains('btn-primary')) {
+          btn.style.background = primaryAction;
+        } else if (btn.classList.contains('active')) {
+          btn.style.borderColor = primaryAction;
+          btn.style.color = primaryAction;
+        }
+      });
+
+      const headings = document.querySelectorAll('.task-title, .controls h2, .empty-state h3');
+      headings.forEach(heading => {
+        heading.style.color = textColor;
+      });
+    }
+
+    function updateLimitWarning() {
+      const warning = document.getElementById('limit-warning');
+      const submitBtn = document.getElementById('submit-btn');
+      
+      if (currentRecordCount >= 999) {
+        warning.style.display = 'block';
+        submitBtn.disabled = true;
+      } else {
+        warning.style.display = 'none';
+        submitBtn.disabled = false;
+      }
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('tasks-container');
+      const filteredTasks = currentFilter === 'all' 
+        ? allTasks 
+        : allTasks.filter(task => task.status === currentFilter);
+
+      if (filteredTasks.length === 0) {
+        const emptyMessage = window.elementSdk?.config?.empty_state_message || defaultConfig.empty_state_message;
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">📝</div>
+            <h3>No Tasks Found</h3>
+            <p>${emptyMessage}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const sortedTasks = [...filteredTasks].sort((a, b) => {
+        const dateA = new Date(a.createdAt);
+        const dateB = new Date(b.createdAt);
+        return dateB - dateA;
+      });
+
+      container.innerHTML = `
+        <div class="tasks-grid">
+          ${sortedTasks.map(task => createTaskCard(task)).join('')}
+        </div>
+      `;
+
+      sortedTasks.forEach(task => {
+        const deleteBtn = document.querySelector(`[data-delete-id="${task.__backendId}"]`);
+        const completeBtn = document.querySelector(`[data-complete-id="${task.__backendId}"]`);
+        const progressBtn = document.querySelector(`[data-progress-id="${task.__backendId}"]`);
+
+        if (deleteBtn) {
+          deleteBtn.addEventListener('click', () => deleteTask(task));
+        }
+        if (completeBtn) {
+          completeBtn.addEventListener('click', () => updateTaskStatus(task, 'completed'));
+        }
+        if (progressBtn) {
+          progressBtn.addEventListener('click', () => updateTaskStatus(task, 'in-progress'));
+        }
+      });
+    }
+
+    function createTaskCard(task) {
+      const dueDate = task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No due date';
+      const priorityText = task.priority.charAt(0).toUpperCase() + task.priority.slice(1);
+      
+      return `
+        <div class="task-card priority-${task.priority}">
+          <div class="task-header">
+            <h3 class="task-title">${escapeHtml(task.title)}</h3>
+            <span class="task-status ${task.status}">${formatStatus(task.status)}</span>
+          </div>
+          ${task.description ? `<p class="task-description">${escapeHtml(task.description)}</p>` : ''}
+          <div class="task-meta">
+            <div class="task-priority">
+              <span class="priority-badge ${task.priority}"></span>
+              <span>${priorityText} Priority</span>
+            </div>
+            <span>📅 ${dueDate}</span>
+          </div>
+          <div class="task-actions">
+            ${task.status !== 'completed' ? `
+              <button class="btn btn-small btn-success" data-complete-id="${task.__backendId}">✓ Complete</button>
+            ` : ''}
+            ${task.status === 'todo' ? `
+              <button class="btn btn-small btn-secondary" data-progress-id="${task.__backendId}">▶ Start</button>
+            ` : ''}
+            <button class="btn btn-small btn-danger" data-delete-id="${task.__backendId}">🗑 Delete</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function formatStatus(status) {
+      const statusMap = {
+        'todo': 'To Do',
+        'in-progress': 'In Progress',
+        'completed': 'Completed'
+      };
+      return statusMap[status] || status;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function deleteTask(task) {
+      const deleteBtn = document.querySelector(`[data-delete-id="${task.__backendId}"]`);
+      const originalText = deleteBtn.textContent;
+      deleteBtn.textContent = 'Deleting...';
+      deleteBtn.disabled = true;
+
+      const result = await window.dataSdk.delete(task);
+      
+      if (!result.isOk) {
+        deleteBtn.textContent = originalText;
+        deleteBtn.disabled = false;
+        showToast('Failed to delete task. Please try again.', 'error');
+      }
+    }
+
+    async function updateTaskStatus(task, newStatus) {
+      const updatedTask = { ...task, status: newStatus };
+      
+      const button = document.querySelector(`[data-complete-id="${task.__backendId}"], [data-progress-id="${task.__backendId}"]`);
+      if (button) {
+        const originalText = button.textContent;
+        button.textContent = 'Updating...';
+        button.disabled = true;
+      }
+
+      const result = await window.dataSdk.update(updatedTask);
+      
+      if (!result.isOk) {
+        if (button) {
+          button.textContent = originalText;
+          button.disabled = false;
+        }
+        showToast('Failed to update task. Please try again.', 'error');
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${type === 'error' ? '#ef4444' : '#10b981'};
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        z-index: 1000;
+        font-weight: 600;
+      `;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+
+    document.getElementById('task-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (currentRecordCount >= 999) {
+        showToast('Maximum limit of 999 tasks reached!', 'error');
+        return;
+      }
+
+      const submitBtn = document.getElementById('submit-btn');
+      const submitText = document.getElementById('submit-text');
+      const originalText = submitText.textContent;
+      
+      submitText.textContent = 'Adding...';
+      submitBtn.disabled = true;
+
+      const title = document.getElementById('task-title').value.trim();
+      const description = document.getElementById('task-description').value.trim();
+      const status = document.getElementById('task-status').value;
+      const priority = document.getElementById('task-priority').value;
+      const dueDate = document.getElementById('task-due-date').value;
+
+      const newTask = {
+        id: Date.now().toString(),
+        title,
+        description,
+        status,
+        priority,
+        dueDate,
+        createdAt: new Date().toISOString()
+      };
+
+      const result = await window.dataSdk.create(newTask);
+
+      if (result.isOk) {
+        document.getElementById('task-form').reset();
+        showToast('Task added successfully!', 'success');
+      } else {
+        showToast('Failed to add task. Please try again.', 'error');
+      }
+
+      submitText.textContent = originalText;
+      submitBtn.disabled = false;
+    });
+
+    document.querySelectorAll('.filter-tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        e.target.classList.add('active');
+        currentFilter = e.target.dataset.filter;
+        renderTasks();
+      });
+    });
+
+    (async function init() {
+      const initResult = await window.dataSdk.init(dataHandler);
+      if (!initResult.isOk) {
+        document.getElementById('tasks-container').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">⚠️</div>
+            <h3>Failed to Initialize</h3>
+            <p>Unable to load the task manager. Please refresh the page.</p>
+          </div>
+        `;
+      }
+
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.background_color || defaultConfig.background_color,
+                set: (value) => {
+                  config.background_color = value;
+                  window.elementSdk.setConfig({ background_color: value });
+                }
+              },
+              {
+                get: () => config.card_background || defaultConfig.card_background,
+                set: (value) => {
+                  config.card_background = value;
+                  window.elementSdk.setConfig({ card_background: value });
+                }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (value) => {
+                  config.text_color = value;
+                  window.elementSdk.setConfig({ text_color: value });
+                }
+              },
+              {
+                get: () => config.primary_action || defaultConfig.primary_action,
+                set: (value) => {
+                  config.primary_action = value;
+                  window.elementSdk.setConfig({ primary_action: value });
+                }
+              },
+              {
+                get: () => config.accent_color || defaultConfig.accent_color,
+                set: (value) => {
+                  config.accent_color = value;
+                  window.elementSdk.setConfig({ accent_color: value });
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => config.font_family || defaultConfig.font_family,
+              set: (value) => {
+                config.font_family = value;
+                window.elementSdk.setConfig({ font_family: value });
+              }
+            },
+            fontSizeable: {
+              get: () => config.font_size || defaultConfig.font_size,
+              set: (value) => {
+                config.font_size = value;
+                window.elementSdk.setConfig({ font_size: value });
+              }
+            }
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ["app_title", config.app_title || defaultConfig.app_title],
+            ["empty_state_message", config.empty_state_message || defaultConfig.empty_state_message]
+          ])
+        });
+      }
+    })();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a2d4998932f2992',t:'MTc2Mzg2NTQ3Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
